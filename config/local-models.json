@@ -1,0 +1,321 @@
+{
+  "default": "4060ti-8-32",
+  "profiles": {
+    "4060ti-8-32": {
+      "name": "均衡叙事",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti",
+      "vram_gb": 8,
+      "ram_gb": 32,
+      "models": {
+        "qwen3.5:9b": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "短对话改约正确，长剧情摘要出现过地点混淆。重要约定建议固定。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 88,
+            "tokens_per_second": 35,
+            "reply_tokens": 25
+          }
+        },
+        "qwen3:8b": {
+          "ctx": 4096,
+          "output": 640,
+          "temperature": 0.7,
+          "top_p": 0.8,
+          "top_k": 20,
+          "think": false,
+          "note": "两档均答对。8K 短样本速度波动明显，优先用 4K。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 45.1,
+            "reply_tokens": 18
+          }
+        },
+        "HammerAI/lemonade-rp-4.5.3:latest": {
+          "ctx": 4096,
+          "output": 640,
+          "temperature": 0.55,
+          "top_p": 0.85,
+          "top_k": 30,
+          "think": false,
+          "note": "两次均误记中文约定，并出现结束标记。仅建议短篇试写，关键记忆请核对。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 52.8,
+            "reply_tokens": 47
+          }
+        },
+        "dagbs/qwen2.5-coder-7b-instruct-abliterated:latest": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.65,
+          "top_p": 0.85,
+          "top_k": 20,
+          "think": false,
+          "note": "能复述时间地点，但添加了用户动作。编程模型，优先用较低温度。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 55.1,
+            "reply_tokens": 20
+          }
+        },
+        "dmtx/qwen3.5-9b-abliterated:latest": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "答对时间和地点，但添加了未设定的书店，建议固定关键设定。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 44.4,
+            "reply_tokens": 21
+          }
+        },
+        "eriktonon/qwen3.8-uncensored:9b": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.65,
+          "top_p": 0.92,
+          "top_k": 25,
+          "think": false,
+          "note": "正确复述，偶有空思考标签。覆盖模型内置的 64K 窗口以节省显存。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 44.4,
+            "reply_tokens": 25
+          }
+        },
+        "maxwellb/gemma4-12b-it-dn:q4_K_S": {
+          "ctx": 4096,
+          "output": 640,
+          "temperature": 0.85,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "正确复述，但 CPU 分担较多，限制上下文与回复长度。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 72,
+            "tokens_per_second": 5.8,
+            "reply_tokens": 36
+          }
+        },
+        "gemma4:e4b": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.9,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "两档均答对，8K 全 GPU 加载，适合流畅日常对话。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 68.3,
+            "reply_tokens": 35
+          }
+        },
+        "huihui_ai/gemma-4-abliterated:latest": {
+          "ctx": 8192,
+          "output": 1024,
+          "temperature": 0.9,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "两档均答对，动作与台词自然，8K 全 GPU 加载。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 68.1,
+            "reply_tokens": 38
+          }
+        },
+        "qwen3.5:35b-a3b": {
+          "ctx": 4096,
+          "output": 640,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "答对，但 4K 测试时系统仅余约 3.8 GB 可用内存。避免同时加载其他模型。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 23,
+            "tokens_per_second": 37,
+            "reply_tokens": 30
+          }
+        }
+      }
+    },
+    "4060ti-8-32-light": {
+      "name": "轻量短聊",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti",
+      "vram_gb": 8,
+      "ram_gb": 32,
+      "models": {
+        "qwen3.5:9b": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。短对话改约正确，长剧情摘要出现过地点混淆。重要约定建议固定。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 88,
+            "tokens_per_second": 35,
+            "reply_tokens": 25
+          }
+        },
+        "qwen3:8b": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.7,
+          "top_p": 0.8,
+          "top_k": 20,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。两档均答对。8K 短样本速度波动明显，优先用 4K。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 45.1,
+            "reply_tokens": 18
+          }
+        },
+        "HammerAI/lemonade-rp-4.5.3:latest": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.55,
+          "top_p": 0.85,
+          "top_k": 30,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。两次均误记中文约定，并出现结束标记。仅建议短篇试写，关键记忆请核对。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 52.8,
+            "reply_tokens": 47
+          }
+        },
+        "dagbs/qwen2.5-coder-7b-instruct-abliterated:latest": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.65,
+          "top_p": 0.85,
+          "top_k": 20,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。能复述时间地点，但添加了用户动作。编程模型，优先用较低温度。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 55.1,
+            "reply_tokens": 20
+          }
+        },
+        "dmtx/qwen3.5-9b-abliterated:latest": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。答对时间和地点，但添加了未设定的书店，建议固定关键设定。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 44.4,
+            "reply_tokens": 21
+          }
+        },
+        "eriktonon/qwen3.8-uncensored:9b": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.65,
+          "top_p": 0.92,
+          "top_k": 25,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。正确复述，偶有空思考标签。覆盖模型内置的 64K 窗口以节省显存。",
+          "sample": {
+            "ctx": 8192,
+            "gpu_percent": 100,
+            "tokens_per_second": 44.4,
+            "reply_tokens": 25
+          }
+        },
+        "maxwellb/gemma4-12b-it-dn:q4_K_S": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.85,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。正确复述，但 CPU 分担较多，限制上下文与回复长度。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 72,
+            "tokens_per_second": 5.8,
+            "reply_tokens": 36
+          }
+        },
+        "gemma4:e4b": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.9,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。两档均答对，8K 全 GPU 加载，适合流畅日常对话。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 67.8,
+            "reply_tokens": 35
+          }
+        },
+        "huihui_ai/gemma-4-abliterated:latest": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.9,
+          "top_p": 0.95,
+          "top_k": 64,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。两档均答对，动作与台词自然，8K 全 GPU 加载。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 100,
+            "tokens_per_second": 67.9,
+            "reply_tokens": 38
+          }
+        },
+        "qwen3.5:35b-a3b": {
+          "ctx": 4096,
+          "output": 384,
+          "temperature": 0.8,
+          "top_p": 0.95,
+          "top_k": 20,
+          "think": false,
+          "note": "缩短回复，控制显存和等待时间。答对，但 4K 测试时系统仅余约 3.8 GB 可用内存。避免同时加载其他模型。",
+          "sample": {
+            "ctx": 4096,
+            "gpu_percent": 23,
+            "tokens_per_second": 37,
+            "reply_tokens": 30
+          }
+        }
+      }
+    }
+  }
+}

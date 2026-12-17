@@ -1,0 +1,13 @@
+data/
+.venv/
+node_modules/
+dist/
+__pycache__/
+*.log
+tmp/
+test-results/
+
+.ruff_cache/
+.workbuddy/
+.env
+.env.*
