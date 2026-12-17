@@ -447,6 +447,8 @@ async def edit(key: str, body: dict):
             lines[-1]["scene"] = scene
         else:
             s["initial_scene"] = scene
+    elif action == "direction" and s.get("cast"):
+        s["directed"] = bool(body["enabled"])
     elif action == "profile":
         s.update(
             title=body["title"] or s["title"],
@@ -501,8 +503,10 @@ async def edit(key: str, body: dict):
                     ]
                 elif action == "rewrite":
                     line.pop("version_scenes", None)
+                    line.pop("directions", None)
                 for m in lines[idx + 1 if action != "delete" else idx :]:
                     m.pop("version_scenes", None)
+                    m.pop("directions", None)
             invalidate(s, idx)
             if s.get("cast") and action == "version":
                 restored = line.get("version_scenes", {}).get(str(line["selected"]))
@@ -577,6 +581,7 @@ async def chat(key: str, body: dict):
                 return
             limit = opts["ctx"] - opts["output"] - 160
             speaker = None
+            direction = None
             if s.get("cast"):
                 last = s["messages"][-1] if s["messages"] else {}
                 if previous or mode == "continue":
@@ -622,14 +627,20 @@ async def chat(key: str, body: dict):
                             last["reply_id"] = speaker
                             s = put("story", s)
                 yield event(speaker_id=speaker)
-            prompt = build(s, opts, mode, speaker)
+                if s.get("directed", True):
+                    yield event(status="正在分析互动与角色反应…")
+                    try:
+                        direction = await group.direct(s, opts, speaker, mode)
+                    except (ValueError, httpx.HTTPError):
+                        yield event(warning="导演规划失败，本轮按角色档案直接回复。")
+            prompt = build(s, opts, mode, speaker, direction)
             while prompt["used"] > min(limit, opts["ctx"] * 0.75):
                 before = prompt["archived"]
                 if archive_cutoff(s["messages"]) - before < 2:
                     break
                 async for status in compression_steps(s, opts):
                     yield event(status=status)
-                prompt = build(s, opts, mode, speaker)
+                prompt = build(s, opts, mode, speaker, direction)
                 if prompt["archived"] <= before:
                     break
             if prompt["used"] > limit:
@@ -648,11 +659,30 @@ async def chat(key: str, body: dict):
                 reply_opts = dict(
                     opts, group_stops=stops, output=min(opts["output"], 256)
                 )
-            async for chunk in generate(reply_opts, prompt["messages"]):
-                part = chunk.get("message", {}).get("content", "")
-                if part:
-                    text += part
-                    yield event(delta=part)
+            requests = prompt["messages"]
+            for attempt in range(2 if direction else 1):
+                action_filter = group.ActionFilter(s) if direction else None
+                async for chunk in generate(reply_opts, requests):
+                    part = chunk.get("message", {}).get("content", "")
+                    if action_filter:
+                        part = action_filter.feed(part)
+                    if part:
+                        text += part
+                        yield event(delta=part)
+                if action_filter and action_filter.pending:
+                    tail = action_filter.finish()
+                    text += tail
+                    yield event(delta=tail)
+                if text.strip() or not direction or attempt:
+                    break
+                yield event(status="正在重新组织回应…")
+                requests = [
+                    *requests,
+                    {
+                        "role": "user",
+                        "content": "用一句全新的简短台词直接回应最后一件事，不写动作。",
+                    },
+                ]
             if not text.strip():
                 raise ValueError("没有生成正文，可关闭思考模式或提高回复上限。")
             if mode == "continue":
@@ -674,10 +704,14 @@ async def chat(key: str, body: dict):
             if speaker:
                 reply = s["messages"][-1]
                 reply["speaker_id"] = speaker
+                if direction:
+                    reply.setdefault("directions", {})[str(reply["selected"])] = (
+                        direction
+                    )
                 reply.pop("scene", None)
                 group.restore(s)
             s.update(
-                last_prompt=prompt["messages"],
+                last_prompt=requests,
                 stats=dict(
                     model=opts["model"],
                     provider=opts["provider"],

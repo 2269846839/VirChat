@@ -154,6 +154,10 @@ try {
   await click("现场");
   await expect(page.getByLabel("地点")).toHaveValue("靠窗");
   await close();
+  const director = page.getByRole("button", { name: "表演导演" });
+  await expect(director).toHaveAttribute("aria-pressed", "true");
+  await director.click();
+  await expect(director).toHaveAttribute("aria-pressed", "false");
   await click("自动接话");
   await expect(input).toHaveAttribute("placeholder", /自动/);
   expect(errors).toEqual([]);

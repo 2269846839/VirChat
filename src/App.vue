@@ -913,6 +913,16 @@ const waiting = computed(() => story.value?.messages.at(-1)?.role === "user");
                 >
                   自动接话
                 </button>
+                <button
+                  :disabled="locked"
+                  :aria-pressed="story.directed !== false"
+                  title="根据性格和近期事件规划回应，每次增加一次模型调用"
+                  @click="
+                    edit('direction', { enabled: story.directed === false })
+                  "
+                >
+                  表演导演
+                </button>
                 <button :disabled="locked" @click="sceneEditor">现场</button>
                 <button
                   v-if="story.messages.length && !waiting"
@@ -1112,7 +1122,7 @@ const waiting = computed(() => story.value?.messages.at(-1)?.role === "user");
                 ></textarea>
               </label>
               <small
-                >由你先发言。每次回复会调用当前模型更新现场，自动接话时也由它选人。</small
+                >由你先发言。当前模型会规划角色反应并更新现场。表演导演默认开启，每次回复多一次模型调用，可在输入框上方关闭。</small
               >
             </template>
             <template v-else-if="dialog === 'new'">

@@ -195,7 +195,7 @@ def recalled_context(s, end, question, budget, *, allow_hint=True):
     return prefix + "\n".join(reversed(quotes.splitlines())) + suffix, hint
 
 
-def build(s, opts, mode="send", speaker=None):
+def build(s, opts, mode="send", speaker=None, direction=None):
     cast = s.get("cast")
     if cast:
         last = s["messages"][-1] if s["messages"] else {}
@@ -303,10 +303,17 @@ def build(s, opts, mode="send", speaker=None):
         tail.append(dict(role="user", content="请为这个故事写一段新的开场。"))
 
     if cast:
+        if direction:
+            main.append(
+                (
+                    "本人表演参考（不是已发生的事实，勿复述）",
+                    group.guidance(s, direction),
+                )
+            )
         tail.append(
             dict(
                 role="user",
-                content=f"只写{card['name']}当下的回应，格式为 *动作* “台词”。不写内心、姓名标签或后续剧情。",
+                content=f"只写{card['name']}当下的回应，先回答对方的问题，延续已有动作和距离，不跟风、不突然升级亲密程度。格式为 *动作* “台词”。不写内心、姓名标签或后续剧情。",
             )
         )
 

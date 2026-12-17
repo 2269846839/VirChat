@@ -1,3 +1,4 @@
+import group
 import io
 import json
 import cloud
@@ -73,6 +74,21 @@ class Tests(unittest.IsolatedAsyncioTestCase):
 
         async def extract(opts, msgs, schema):
             self.assertNotIn("隐秘", str(msgs))
+            if schema is group.Direction:
+                yield {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "impact": "有人递来手机",
+                                "emotion": "略有迟疑",
+                                "relation": "信任",
+                                "intention": "接住",
+                                "cue": "先收好手帕",
+                            }
+                        )
+                    }
+                }
+                return
             yield dict(
                 message=dict(
                     content=json.dumps(
@@ -102,10 +118,13 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         ):
             await run("send", text="@秋 你拿一下手机。", target_id=ids[0])
             self.assertEqual(s["messages"][-1]["speaker_id"], ids[1])
+            self.assertIn("先收好手帕", str(s["last_prompt"]))
+            self.assertNotIn("手帕", str(s["scene_state"]))
             self.assertEqual(s["scene_state"]["time"], "晚上九点")
             self.assertEqual(s["scene_state"]["characters"][ids[1]], "接过手机。")
             prompt = str(build(s, server.options(s), speaker=ids[0]))
             self.assertNotIn("隐秘", prompt)
+            self.assertNotIn("略有迟疑", prompt)
             self.assertNotIn("秋专属档案", prompt)
             self.assertIn("晴专属档案", prompt)
             await run("retry")
@@ -127,7 +146,62 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 s["id"], dict(action="rewrite", rev=s["rev"], index=0, text="新开场")
             )
             self.assertFalse(edited["scene_state"]["characters"])
+            self.assertFalse(any(m.get("directions") for m in edited["messages"]))
             self.assertFalse(any(m.get("scene") for m in edited["messages"]))
+
+    def test_director_stream_filter(self):
+        s = {
+            "messages": [
+                message("assistant", "*抱起沙发上的靠枕*“你又把遥控器藏在哪儿了？”")
+            ]
+        }
+        f = group.ActionFilter(s)
+        self.assertEqual(f.feed("*抱起沙发"), "")
+        self.assertEqual(f.feed("上的靠枕*“真的？”"), "“真的？”")
+        self.assertEqual(f.feed("*抱起手边的毛毯*") + f.finish(), "*抱起手边的毛毯*")
+        self.assertFalse(f.pending)
+        self.assertEqual(f.feed("“你又把遥控器藏在哪儿了？”"), "")
+
+    async def test_actor_ownership(self):
+        s = {
+            "cast": [{"id": "a", "name": "林晚晴"}, {"id": "b", "name": "沈清秋"}],
+            "scenario": "沈清秋坐在右侧，林晚晴在左边。",
+            "user": "阿辰",
+        }
+        text = "*我把毛毯递给清秋* “清秋，你来评评理。”"
+        self.assertEqual(group.target(s, {"auto": True, "text": text}), ["b"])
+        self.assertIsNone(group.addressed(s, "*我看向晚晴* 【清秋，你好】"))
+        self.assertIsNone(group.addressed(s, "我想问问清秋的看法"))
+        s["messages"] = [
+            dict(message("user", text), target_ids=["b"]),
+            dict(message("assistant", "*抱住靠枕* “当然是电影好看。”"), speaker_id="b"),
+        ]
+        group.restore(s)
+
+        async def crosswired(*args, **kwargs):
+            yield {
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "time": "",
+                            "location": "",
+                            "user": "抱住靠枕",
+                            "c1": "沈清秋",
+                            "c2": "阿辰 → 递毛毯",
+                        }
+                    )
+                }
+            }
+
+        with patch("story.generate", crosswired):
+            await group.update_scene(s, {"ctx": 8192})
+        chars = s["scene_state"]["characters"]
+        self.assertIn("毛毯", chars["user"])
+        self.assertNotIn("靠枕", chars["user"])
+        self.assertIn("右侧", chars["b"])
+        self.assertIn("靠枕", chars["b"])
+        self.assertIn("左边", chars["a"])
+        self.assertNotIn("电影", str(chars))
 
     def test_local_profiles(self):
         catalog = recommendations.catalog()

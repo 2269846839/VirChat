@@ -93,6 +93,7 @@ type Session = { id: string; title: string; rev: number; busy: boolean };
 export type Story = Session & {
   cast?: (Card & { id: string })[];
   scenario?: string;
+  directed?: boolean;
   scene_state?: {
     time: string;
     location: string;
