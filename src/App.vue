@@ -923,6 +923,15 @@ const waiting = computed(() => story.value?.messages.at(-1)?.role === "user");
                 >
                   表演导演
                 </button>
+                <button
+                  v-if="index?.laya_available || story.laya"
+                  :disabled="locked"
+                  :aria-pressed="!!story.laya"
+                  title="实验功能 · CPU 辅助选人，简单寒暄可跳过表演导演。首次使用需加载模型。"
+                  @click="edit('laya', { enabled: !story.laya })"
+                >
+                  Laya 辅助
+                </button>
                 <button :disabled="locked" @click="sceneEditor">现场</button>
                 <button
                   v-if="story.messages.length && !waiting"
@@ -1685,6 +1694,19 @@ const waiting = computed(() => story.value?.messages.at(-1)?.role === "user");
               <p class="hint">
                 按字符估算，模板与分词会带来误差。为回复预留
                 {{ current?.output }} tokens。发送时超过预算会自动整理旧对话。
+              </p>
+              <p v-if="story.stats.laya">
+                Laya ·
+                {{
+                  story.stats.laya.failed
+                    ? "不可用，使用原流程"
+                    : story.stats.laya.ms +
+                      " ms" +
+                      (story.stats.laya.selected ? " · 已选人" : "") +
+                      (story.stats.laya.quick
+                        ? " · 跳过表演导演"
+                        : " · 保留原回复流程")
+                }}
               </p>
               <p v-if="story.stats.input">
                 上次实际输入 {{ story.stats.input }}，生成

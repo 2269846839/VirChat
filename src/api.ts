@@ -94,6 +94,7 @@ export type Story = Session & {
   cast?: (Card & { id: string })[];
   scenario?: string;
   directed?: boolean;
+  laya?: boolean;
   scene_state?: {
     time: string;
     location: string;
@@ -114,11 +115,23 @@ export type Story = Session & {
     archived: number;
     omitted: number;
   };
-  stats: { input: number; output: number; model: string; reason: string };
+  stats: {
+    laya?: {
+      ms: number;
+      selected: boolean;
+      quick: boolean;
+      failed: boolean;
+    } | null;
+    input: number;
+    output: number;
+    model: string;
+    reason: string;
+  };
   last_prompt: unknown[];
 };
 export type Index = {
   group_enabled?: boolean;
+  laya_available?: boolean;
   stories: (Session & { updated: number; name: string; image: string })[];
   config: {
     hardware: string;

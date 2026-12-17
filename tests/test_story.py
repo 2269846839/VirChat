@@ -1,8 +1,5 @@
-import group
 import io
 import json
-import cloud
-import recommendations
 import os
 import sqlite3
 import tempfile
@@ -12,17 +9,21 @@ from unittest.mock import patch
 
 import httpx
 
+import cloud
+import decision
+import group
+import recommendations
 from cards import export_card, read_card, starter
 from story import (
-    Preset,
-    build,
-    new_story,
-    message,
-    compress,
-    split_history,
-    Segment,
     Digest,
+    Preset,
+    Segment,
+    build,
+    compress,
+    message,
+    new_story,
     segment_text,
+    split_history,
 )
 
 TEMP = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -148,6 +149,73 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(edited["scene_state"]["characters"])
             self.assertFalse(any(m.get("directions") for m in edited["messages"]))
             self.assertFalse(any(m.get("scene") for m in edited["messages"]))
+
+    def test_decision_abstains(self):
+        names = {"a": "林晚晴", "b": "沈清秋"}
+        with patch("decision.engine") as model:
+            select = model.return_value.choose
+            select.side_effect = [("林晚晴", 0.99), ("沈清秋", 0.99)]
+            self.assertIsNone(
+                decision.decide("请左边那位说说看", names, "", True, False).speaker
+            )
+            select.side_effect = [("沈清秋", 0.95), ("沈清秋", 0.95)]
+            self.assertEqual(
+                decision.decide("请右边那位说说看", names, "", True, False).speaker, "b"
+            )
+            select.side_effect = [(decision.ROUTE[1][0], 0.99)] * 2
+            self.assertTrue(decision.decide("你好", names, "", False, True).quick)
+            select.reset_mock()
+            for text in [
+                "*握住手*",
+                "我想你了",
+                "你们为什么吵架",
+                "老实告诉我，你们两个到底想干什么？",
+            ]:
+                self.assertFalse(decision.decide(text, names, "", False, True).quick)
+            select.assert_not_called()
+
+    async def test_laya_routing(self):
+        ids = [
+            server.put("card", server.Card(name=n).model_dump())["id"]
+            for n in ["小青", "小红"]
+        ]
+        s = await server.create(dict(mode="group", cast=ids))
+        with patch("decision.installed", return_value=True):
+            s = await server.edit(
+                s["id"], dict(rev=s["rev"], action="laya", enabled=True)
+            )
+
+        async def reply(*args):
+            yield {"message": {"content": "“你好！”"}}
+
+        with (
+            patch("server.models", return_value=[server.options(s)["model"]]),
+            patch("server.generate", reply),
+            patch("group.update_scene"),
+            patch("group.direct", return_value=None) as direct,
+            patch(
+                "decision.assess", return_value=decision.Result(ids[1], True, 57)
+            ) as route,
+        ):
+
+            async def send(story, text):
+                response = await server.chat(
+                    story["id"],
+                    dict(mode="send", text=text, auto=True, rev=story["rev"]),
+                )
+                events = [json.loads(e[6:]) async for e in response.body_iterator]
+                self.assertTrue(events[-1].get("done"), events)
+                return server.get("story", story["id"])
+
+            s = await send(s, "早上好")
+            self.assertTrue(s["stats"]["laya"]["quick"])
+            self.assertEqual(s["messages"][-1]["speaker_id"], ids[1])
+            direct.assert_not_awaited()
+            route.return_value = decision.Result(failed=True)
+            s = await send(s, "@小青 你觉得呢？")
+            direct.assert_awaited_once()
+            self.assertEqual(s["messages"][-1]["speaker_id"], ids[0])
+            self.assertTrue(s["stats"]["laya"]["failed"])
 
     def test_director_stream_filter(self):
         s = {

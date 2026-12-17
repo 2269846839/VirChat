@@ -158,6 +158,15 @@ try {
   await expect(director).toHaveAttribute("aria-pressed", "true");
   await director.click();
   await expect(director).toHaveAttribute("aria-pressed", "false");
+  const laya = page.getByRole("button", { name: "Laya 辅助" });
+  if (await laya.count()) {
+    await laya.click();
+    await expect(laya).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(laya).toHaveAttribute("aria-pressed", "true");
+    await laya.click();
+    await expect(laya).toHaveAttribute("aria-pressed", "false");
+  }
   await click("自动接话");
   await expect(input).toHaveAttribute("placeholder", /自动/);
   expect(errors).toEqual([]);

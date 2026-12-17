@@ -19,6 +19,7 @@ from fastapi import FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import decision
 import group
 from aicar import RULES as CARD_RULES
 from aicar import create as create_card
@@ -201,6 +202,7 @@ async def index(req: Request):
     ]
     return dict(
         group_enabled=True,
+        laya_available=decision.installed(),
         stories=stories,
         cards=records("card"),
         config=config(),
@@ -447,6 +449,10 @@ async def edit(key: str, body: dict):
             lines[-1]["scene"] = scene
         else:
             s["initial_scene"] = scene
+    elif action == "laya" and s.get("cast"):
+        if body["enabled"] and not decision.installed():
+            raise ValueError("本机尚未安装 Laya 模型或依赖。")
+        s["laya"] = bool(body["enabled"])
     elif action == "direction" and s.get("cast"):
         s["directed"] = bool(body["enabled"])
     elif action == "profile":
@@ -582,6 +588,7 @@ async def chat(key: str, body: dict):
             limit = opts["ctx"] - opts["output"] - 160
             speaker = None
             direction = None
+            routing = None
             if s.get("cast"):
                 last = s["messages"][-1] if s["messages"] else {}
                 if previous or mode == "continue":
@@ -590,6 +597,15 @@ async def chat(key: str, body: dict):
                     speaker = body.get("target_id")
                 else:
                     speaker = (last.get("target_ids") or [last.get("reply_id")])[0]
+                if s.get("laya") and mode in ("send", "answer"):
+                    yield event(status="正在本机判断对话…")
+                    routing = await decision.assess(s, not speaker)
+                    if routing.failed:
+                        yield event(warning="Laya 不可用，已回到原有导演流程。")
+                    elif not speaker and routing.speaker:
+                        speaker = routing.speaker
+                        last["reply_id"] = speaker
+                        s = put("story", s)
                 if last and (not speaker or (not last.get("scene") and mode != "send")):
                     yield event(
                         status="正在选择发言人…" if not speaker else "正在更新现场…"
@@ -627,7 +643,7 @@ async def chat(key: str, body: dict):
                             last["reply_id"] = speaker
                             s = put("story", s)
                 yield event(speaker_id=speaker)
-                if s.get("directed", True):
+                if s.get("directed", True) and not (routing and routing.quick):
                     yield event(status="正在分析互动与角色反应…")
                     try:
                         direction = await group.direct(s, opts, speaker, mode)
@@ -713,6 +729,14 @@ async def chat(key: str, body: dict):
             s.update(
                 last_prompt=requests,
                 stats=dict(
+                    laya=dict(
+                        ms=routing.ms,
+                        selected=bool(routing.speaker),
+                        quick=routing.quick,
+                        failed=routing.failed,
+                    )
+                    if routing
+                    else None,
                     model=opts["model"],
                     provider=opts["provider"],
                     input=chunk.get("prompt_eval_count"),
